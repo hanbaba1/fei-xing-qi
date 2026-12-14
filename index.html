@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>飞行棋 · 私密版</title>
+<style>
+button, [role="button"] { min-height: 2.25rem;}
+body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));}
+
+:root {
+--bg: #efe9f2;
+--bg-panel: #ffffff;
+--ink: #2b1a26;
+--ink-soft: #6d5563;
+--line: #d9c8d4;
+--accent: #c2264f;
+--accent-ink: #ffffff;
+--p1: #e0345b;
+--p2: #1f7fc4;
+--gold: #b8860b;
+--shadow: 0 10px 30px rgba(64, 20, 44,.16);
+}
+@media (prefers-color-scheme: dark) {
+:root {
+--bg: #1c1119;
+--bg-panel: #2b1a26;
+--ink: #f6e9f0;
+--ink-soft: #c9a9ba;
+--line: #4c3040;
+--accent: #e5486f;
+--shadow: 0 10px 30px rgba(0, 0, 0,.45);
+}
+}
+* { box-sizing: border-box;}
+html, body { margin: 0;}
+body {
+background: var(--bg);
+color: var(--ink);
+font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+-webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 960px; margin: 0 auto; padding: 14px 12px 28px;}
+
+header.top { text-align: center; padding: 6px 4px 2px;}
+header.top h1 {
+margin: 0; font-size: clamp(26px, 6vw, 40px); letter-spacing:.35em; text-indent:.35em;
+font-family: "STKaiti", "KaiTi", "PingFang SC", serif; color: var(--accent); font-weight: 700;
+}
+header.top.sub { margin-top: 2px; font-size: clamp(15px, 3.6vw, 20px); letter-spacing:.5em; text-indent:.5em; color: var(--ink-soft); font-family: "STKaiti", "KaiTi", serif;}
+.age {
+display: inline-block; margin-top: 10px; padding: 4px 14px; border: 2px solid var(--accent);
+color: var(--accent); border-radius: 999px; font-weight: 700; font-size: 14px; letter-spacing:.12em;
+}
+
+/* ---------- control bar ---------- */
+.controls {
+margin-top: 14px; background: var(--bg-panel); border: 1px solid var(--line); border-radius: 16px;
+box-shadow: var(--shadow); padding: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.players { display: flex; gap: 10px; flex: 1 1 240px;}
+.pcard {
+flex: 1; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 118px;
+transition: border-color.2s, box-shadow.2s; background: transparent;
+}
+.pcard>.who { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 16px;}
+.dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); flex: none;}
+.dot.p1 { background: var(--p1);}.dot.p2 { background: var(--p2);}
+.pcard>.at { margin-top: 3px; font-size: 13px; color: var(--ink-soft);}
+.pcard.turn1 { border-color: var(--p1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p1) 25%, transparent);}
+.pcard.turn2 { border-color: var(--p2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p2) 25%, transparent);}
+.turn-tag { font-size: 12px; font-weight: 700;}
+.turn-tag.on1 { color: var(--p1);}.turn-tag.on2 { color: var(--p2);}
+.turn-tag.off { color: var(--ink-soft); font-weight: 400;}
+
+.dice-zone { display: flex; align-items: center; gap: 12px; margin: 0 auto;}
+.die {
+width: 76px; height: 76px; border-radius: 16px; background: #fff; border: 2px solid #cbb6c2;
+box-shadow: 0 6px 16px rgba(64,20,44,.25), inset 0 0 0 4px #fdf3f6;
+display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+padding: 11px; cursor: pointer; flex: none; -webkit-tap-highlight-color: transparent;
+}
+.die:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px;}
+.die>.pip { width: 13px; height: 13px; border-radius: 50%; background: #33202b; place-self: center; visibility: hidden;}
+.die>.pip.show { visibility: visible;}
+.die>.pip.red { background: var(--accent);}
+.die.rolling { animation: dice-roll .12s linear infinite;}
+@keyframes dice-roll {
+0% { transform: rotate(0deg) translate(0, 0);}
+25% { transform: rotate(14deg) translate(2px, -3px);}
+50% { transform: rotate(-11deg) translate(-3px, 2px);}
+75% { transform: rotate(9deg) translate(3px, 3px);}
+100% { transform: rotate(0deg) translate(0, 0);}
+}
+@media (prefers-reduced-motion: reduce) {
+.die.rolling { animation: none;}
+}
+.roll-col { display: flex; flex-direction: column; gap: 6px;}
+.btn {
+border: none; border-radius: 999px; padding: 10px 22px; font-size: 16px; font-weight: 700; cursor: pointer;
+background: var(--accent); color: var(--accent-ink); letter-spacing:.08em; min-height: 44px;
+}
+.btn:disabled { opacity:.45; cursor: not-allowed;}
+.btn.ghost { background: transparent; color: var(--ink-soft); border: 1.5px solid var(--line); font-weight: 600; padding: 8px 16px; min-height: 40px;}
+.status-line { width: 100%; font-size: 14px; color: var(--ink-soft); text-align: center; min-height: 20px;}
+.status-line b { color: var(--ink);}
+
+/* ---------- board ---------- */
+.board-frame {
+margin-top: 14px; background: #fffdf5; border: 2px solid #8a6d3b33; border-radius: 10px;
+box-shadow: var(--shadow); padding: 6px;
+}
+.board {
+container-type: inline-size;
+display: grid; grid-template-columns: repeat(11, 1fr); grid-template-rows: repeat(9, 1fr);
+gap: 2px; background: #fdfdf8; aspect-ratio: 11 / 9; width: 100%;
+}
+.cell {
+position: relative; border: 1.5px solid #7c6a55; border-radius: 3px; overflow: hidden;
+display: flex; align-items: center; justify-content: center; text-align: center;
+padding: 8% 3% 3%; cursor: pointer; color: #2b1a26;
+}
+.cell>.num { position: absolute; top: 1px; right: 2px; font-size: 1.7cqw; font-weight: 700; line-height: 1.2; background: rgba(255,255,255,.55); border-radius: 3px; padding: 0 2px; z-index: 3;}
+.cell>.txt { font-size: 2.15cqw; line-height: 1.25; font-weight: 600; word-break: break-all;}
+.cell.big>.txt { font-size: 2.7cqw;}
+.cell.mid>.txt { font-size: 1.95cqw; line-height: 1.18;}
+.cell.long>.txt { font-size: 1.68cqw; line-height: 1.15;}
+.cell.xlong>.txt { font-size: 1.5cqw; line-height: 1.13;}
+.cell.here { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 2;}
+.tokens { position: absolute; left: 2px; bottom: 2px; display: flex; gap: 2px;}
+.tok {
+width: 3.4cqw; height: 3.4cqw; min-width: 11px; min-height: 11px; border-radius: 50%;
+border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); display: none;
+align-items: center; justify-content: center; color: #fff; font-size: 2cqw; font-weight: 800; line-height: 1;
+}
+.tok.show { display: flex;}
+.tok.t1 { background: var(--p1);}.tok.t2 { background: var(--p2);}
+
+.side-panel {
+grid-column: 2 / 4; grid-row: 2 / 9; border: 1.5px dashed #b9a44a; border-radius: 4px;
+background: #fdf6d8; color: #5c4a12; display: flex; flex-direction: column; align-items: center;
+justify-content: center; gap: 6px; padding: 6px 4px; text-align: center;
+}
+.side-panel>.big { font-family: "STKaiti", "KaiTi", serif; font-size: 4.2cqw; letter-spacing:.2em; writing-mode: vertical-rl; color: #a33b5e;}
+.side-panel>.small { font-size: 2cqw; line-height: 1.5;}
+
+.center-panel {
+grid-column: 6 / 11; grid-row: 4 / 7; background: #ffd21f; border: 1.5px solid #7c6a55; border-radius: 8px;
+padding: 3.5% 4%; color: #4a2f10; overflow: hidden; display: flex; flex-direction: column;
+}
+.center-panel h2 {
+margin: 0 auto 4px; background: #d92323; color: #fff; font-size: 3.4cqw; letter-spacing:.3em; text-indent:.3em;
+padding: 2px 14px; border-radius: 4px; align-self: center; box-shadow: 0 2px 0 #8f1414;
+}
+.center-panel p { margin: 0; font-size: 1.95cqw; line-height: 1.42; font-weight: 600;}
+
+.hint { margin-top: 10px; text-align: center; font-size: 13px; color: var(--ink-soft);}
+
+.cell-list { margin-top: 20px;}
+.cell-list h2 { font-size: 18px; margin: 0 0 10px; letter-spacing:.1em;}
+#cellList { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px;}
+.litem { border: 1.5px solid #7c6a55; border-radius: 8px; padding: 8px 10px; font-size: 14px; line-height: 1.45; color: #2b1a26; display: flex; gap: 8px; align-items: flex-start; cursor: pointer;}
+.litem>.n { font-weight: 800; background: rgba(255,255,255,.65); border-radius: 6px; padding: 0 6px; flex: none;}
+
+/* ---------- modal ---------- */
+.overlay {
+position: fixed; inset: 0; background: rgba(24, 8, 18,.55); display: none;
+align-items: center; justify-content: center; padding: 18px; z-index: 50;
+}
+.overlay.open { display: flex;}
+.modal {
+background: var(--bg-panel); color: var(--ink); border-radius: 18px; max-width: 420px; width: 100%;
+padding: 22px 20px 18px; box-shadow: var(--shadow); text-align: center;
+}
+.modal>.m-num { font-size: 13px; letter-spacing:.2em; color: var(--ink-soft); font-weight: 700;}
+.modal>.m-player { font-size: 15px; font-weight: 700; margin-top: 4px;}
+.modal>.m-player.c1 { color: var(--p1);}.modal>.m-player.c2 { color: var(--p2);}
+.modal>.m-text { font-size: 22px; font-weight: 700; line-height: 1.5; margin: 12px 0 6px;}
+.modal>.m-move { font-size: 14px; color: var(--accent); font-weight: 700; min-height: 20px;}
+.modal>.btn { margin-top: 12px; width: 100%;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<h1>飞行棋</h1>
+<div class="sub">— 私 密 版 —</div>
+<span class="age">仅适用于18岁以上</span>
+</header>
+
+<section class="controls" aria-label="游戏控制">
+<div class="players">
+<div class="pcard" id="card1">
+<div class="who"><span class="dot p1"></span>玩家一 <span class="turn-tag off" id="tag1"></span></div>
+<div class="at" id="at1">在第 1 格 · 起点</div>
+</div>
+<div class="pcard" id="card2">
+<div class="who"><span class="dot p2"></span>玩家二 <span class="turn-tag off" id="tag2"></span></div>
+<div class="at" id="at2">在第 1 格 · 起点</div>
+</div>
+</div>
+<div class="dice-zone">
+<div class="die" id="die" role="button" tabindex="0" aria-label="点击掷骰子">
+<span class="pip" data-slot="1"></span><span class="pip" data-slot="2"></span><span class="pip" data-slot="3"></span>
+<span class="pip" data-slot="4"></span><span class="pip" data-slot="5"></span><span class="pip" data-slot="6"></span>
+<span class="pip" data-slot="7"></span><span class="pip" data-slot="8"></span><span class="pip" data-slot="9"></span>
+</div>
+<div class="roll-col">
+<button class="btn" id="rollBtn">掷骰子</button>
+<button class="btn ghost" id="resetBtn">重新开始</button>
+</div>
+</div>
+<div class="status-line" id="statusLine">两位玩家都在起点，<b>玩家一</b> 先掷骰子。</div>
+</section>
+
+<section class="board-frame">
+<div class="board" id="board">
+<div class="side-panel">
+<div class="big">私密版</div>
+<div class="small">双人轮流掷骰<br />先到第 50 格获胜</div>
+</div>
+<div class="center-panel">
+<h2>游戏规则</h2>
+<p>游戏规则：可按棋纸上的准备建议的道具和食材，也可以根据自己的喜欢修改表格奖励或惩罚，走棋规则，谁先要到点数大的可选择先走或者后走，走到对应格子里的内容为对方做惩罚，福利自己享受。若无法接受格子内容，可自由协商重掷或者做别的惩罚。</p>
+</div>
+</div>
+</section>
+<p class="hint">点任意格子可以放大看清格子文字；走到「后退 / 前进」格会自动执行。</p>
+<section class="cell-list"><h2>格子一览（1 – 50，点任意一条看大字）</h2><div id="cellList"></div></section>
+</div>
+
+<div class="overlay" id="overlay">
+<div class="modal" role="dialog" aria-modal="true">
+<div class="m-num" id="mNum">第 1 格</div>
+<div class="m-player" id="mPlayer">玩家一 走到</div>
+<div class="m-text" id="mText">起点</div>
+<div class="m-move" id="mMove"></div>
+<button class="btn" id="mBtn">知道了</button>
+</div>
+</div>
+
+<script>
+// 格子数据：文字逐格照原图填写；bg 为原图格子底色；move 为前进(+) / 后退(-)步数
+var CELLS = [
+null,
+{ t: "起点", bg: "#ffd21f"},
+{ t: "洗澡刷牙只穿内衣裤并做好玩游戏准备", bg: "#fb923c"},
+{ t: "和对方舌吻10秒", bg: "#fdf6d0"},
+{ t: "把对方弄硬或弄湿", bg: "#4db2e8"},
+{ t: "后退2格并脱光【穿情趣内衣】", bg: "#fdf6d0", move: -2},
+{ t: "舔对手的脖子到胸30秒", bg: "#9cc24a"},
+{ t: "【惩罚】对方背对着坐到身上直到惩罚结束", bg: "#fdf6d0"},
+{ t: "给对方口交15秒", bg: "#a8dcf5"},
+{ t: "后退2格并脱光【穿情趣内衣】", bg: "#fdf6d0", move: -2},
+{ t: "吸吮对方的乳头20秒", bg: "#e02334", fg: "#ffffff"},
+{ t: "后退3格并脱光【穿情趣内衣】", bg: "#fdf6d0", move: -3},
+{ t: "【惩罚】对方用嘴给你投食", bg: "#9cc24a"},
+{ t: "拍一张给对方口交的照片", bg: "#ffffff"},
+{ t: "使用震动棒按摩自己乳头15秒", bg: "#fdf6d0"},
+{ t: "使用震动棒按摩自己私处20秒", bg: "#e02334", fg: "#ffffff"},
+{ t: "和对方舌吻半分钟", bg: "#fdf6d0"},
+{ t: "用嘴含住对方的蛋蛋或阴蒂10秒", bg: "#fdf6d0"},
+{ t: "后退1格并脱光【穿情趣内衣】", bg: "#9b2c6e", fg: "#ffffff", move: -1},
+{ t: "后入插入20次不许射", bg: "#ffffff"},
+{ t: "解除惩罚并揉一下对方的胸或揪一下", bg: "#fdf6d0"},
+{ t: "跟对方乳交半分钟", bg: "#4db2e8"},
+{ t: "后退6格并脱光【穿情趣内衣】拍视频10秒", bg: "#ffffff", move: -6},
+{ t: "对方站着自己跪着帮他口10秒", bg: "#fdf6d0"},
+{ t: "将酸奶倒在对方乳头上舔干净吃掉", bg: "#e02334", fg: "#ffffff"},
+{ t: "被对方拔一根阴毛", bg: "#fdf6d0"},
+{ t: "像口交一样吸吮对方手指10秒", bg: "#fdf6d0"},
+{ t: "打开门在门口口交10秒", bg: "#9b2c6e", fg: "#ffffff"},
+{ t: "对着镜子拍揉胸视频10秒", bg: "#ffffff"},
+{ t: "用奶或JJ蹭对方的脸10秒", bg: "#fdf6d0"},
+{ t: "用嘴含住对方的蛋蛋或阴蒂10秒", bg: "#4db2e8"},
+{ t: "后退4格并脱光【穿情趣内衣】", bg: "#fdf6d0", move: -4},
+{ t: "舔对手的脖子到胸30秒", bg: "#f6b8c4"},
+{ t: "被对方用脚踩胸或蛋蛋10秒", bg: "#ffffff"},
+{ t: "和对方舌吻半分钟", bg: "#fdf6d0"},
+{ t: "解除惩罚并揉一下对方的胸或揪一下", bg: "#fdf6d0"},
+{ t: "后退6格并自拍", bg: "#fdf6d0", move: -6},
+{ t: "对方站着自己跪着帮他口10秒", bg: "#ddd3ee"},
+{ t: "前进2步", bg: "#fdf6d0", move: 2},
+{ t: "用嘴含住对方的蛋蛋或阴蒂半分钟", bg: "#fdf6d0"},
+{ t: "吸吮对方的乳头30秒", bg: "#fdf6d0"},
+{ t: "后退4格并拍一段舔胸的视频", bg: "#ddd3ee", move: -4},
+{ t: "拍一段和对方爱爱的视频", bg: "#fdf6d0"},
+{ t: "对着镜子后入一分钟不许射", bg: "#ffffff"},
+{ t: "对方站着自己跪着帮他口一分钟", bg: "#fdf6d0"},
+{ t: "后退2格并拍视频15秒", bg: "#e02334", fg: "#ffffff", move: -2},
+{ t: "从额头一直往下舔到脚趾", bg: "#fdf6d0"},
+{ t: "对手从大腿根部倒水你接着喝光", bg: "#ffffff"},
+{ t: "被对手用按摩棒按摩阴蒂或菊花30秒", bg: "#ffffff"},
+{ t: "指定身上任意位置让对方舔20秒", bg: "#ffffff"},
+{ t: "使用按摩棒将对方弄兴奋然后把对方日高潮", bg: "#ffb400"}
+];
+
+// 每格在 11 列 × 9 行棋盘上的位置 [列, 行]
+var POS = [
+null,
+[11,9],[10,9],[9,9],[8,9],[7,9],[6,9],[5,9],[4,9],[3,9],[2,9],
+[1,9],[1,8],[1,7],[1,6],[1,5],[1,4],[1,3],[1,2],[1,1],[2,1],
+[3,1],[4,1],[5,1],[6,1],[7,1],[8,1],[9,1],[10,1],[11,1],[11,2],
+[11,3],[11,4],[11,5],[11,6],[11,7],[10,7],[9,7],[8,7],[7,7],[6,7],
+[5,7],[5,6],[5,5],[4,5],[4,4],[4,3],[5,3],[6,3],[7,3],[8,3]
+];
+
+var board = document.getElementById("board");
+var cellEls = [null];
+
+for (var n = 1; n <= 50; n++) {
+(function (num) {
+var d = document.createElement("div");
+var L = CELLS[num].t.length;
+var sizeCls = L > 16? " xlong": (L > 12? " long": (L > 8? " mid": ""));
+d.className = "cell" + (num === 1? " big": sizeCls);
+d.style.background = CELLS[num].bg;
+if (CELLS[num].fg) d.style.color = CELLS[num].fg;
+if (num === 50) {
+d.style.gridColumn = "8 / 11";
+d.style.gridRow = "3 / 4";
+} else {
+d.style.gridColumn = POS[num][0];
+d.style.gridRow = POS[num][1];
+}
+d.innerHTML = '<span class="num">' + num + '</span><span class="txt">' + CELLS[num].t + '</span>' +
+'<span class="tokens"><span class="tok t1" id="tok1-' + num + '">1</span><span class="tok t2" id="tok2-' + num + '">2</span></span>';
+d.addEventListener("click", function () { peekCell(num);});
+board.appendChild(d);
+cellEls[num] = d;
+})(n);
+}
+
+var NAMES = ["玩家一", "玩家二"];
+var pos = [1, 1];
+var turn = 0; // 0 = 玩家一, 1 = 玩家二
+var busy = false;
+var gameOver = false;
+var pendingMove = 0;
+var pendingWin = false;
+
+var die = document.getElementById("die");
+var rollBtn = document.getElementById("rollBtn");
+var resetBtn = document.getElementById("resetBtn");
+var statusLine = document.getElementById("statusLine");
+var overlay = document.getElementById("overlay");
+var mNum = document.getElementById("mNum");
+var mPlayer = document.getElementById("mPlayer");
+var mText = document.getElementById("mText");
+var mMove = document.getElementById("mMove");
+var mBtn = document.getElementById("mBtn");
+
+var PIPS = {
+1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9],
+5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9]
+};
+function showDie(v) {
+var pips = die.querySelectorAll(".pip");
+for (var i = 0; i < pips.length; i++) {
+var slot = i + 1;
+var on = PIPS[v].indexOf(slot) >= 0;
+pips[i].className = "pip" + (on? " show": "") + (v === 1 && slot === 5? " red": "");
+}
+}
+showDie(6);
+
+function render() {
+for (var p = 0; p < 2; p++) {
+for (var c = 1; c <= 50; c++) {
+var tok = document.getElementById("tok" + (p + 1) + "-" + c);
+if (tok) tok.className = "tok t" + (p + 1) + (pos[p] === c? " show": "");
+}
+document.getElementById("at" + (p + 1)).textContent = "在第 " + pos[p] + " 格 · " + CELLS[pos[p]].t;
+var card = document.getElementById("card" + (p + 1));
+card.className = "pcard" + (!gameOver && turn === p? " turn" + (p + 1): "");
+var tag = document.getElementById("tag" + (p + 1));
+if (!gameOver && turn === p) { tag.textContent = "· 轮到你"; tag.className = "turn-tag on" + (p + 1);}
+else { tag.textContent = ""; tag.className = "turn-tag off";}
+}
+for (var c2 = 1; c2 <= 50; c2++) {
+cellEls[c2].classList.toggle("here", pos[0] === c2 || pos[1] === c2);
+}
+}
+
+function setStatus(html) { statusLine.innerHTML = html;}
+
+function peekCell(num) {
+if (busy) return;
+mNum.textContent = "第 " + num + " 格";
+mPlayer.textContent = "";
+mPlayer.className = "m-player";
+mText.textContent = CELLS[num].t;
+var mv = CELLS[num].move || 0;
+mMove.textContent = mv? (mv > 0? "走到此格将自动前进 " + mv + " 步": "走到此格将自动后退 " + Math.abs(mv) + " 格"): "";
+mBtn.textContent = "关闭";
+overlay.classList.add("open");
+mBtn.onclick = function () { overlay.classList.remove("open");};
+}
+
+function stepMove(player, steps, done) {
+var dir = steps >= 0? 1: -1;
+var left = Math.abs(steps);
+if (left === 0) { done(); return;}
+var timer = setInterval(function () {
+pos[player] += dir;
+if (pos[player] < 1) pos[player] = 1;
+if (pos[player] > 50) pos[player] = 50;
+render();
+left--;
+if (left <= 0) { clearInterval(timer); done();}
+}, 260);
+}
+
+function openLanding(player, cellNum) {
+var cell = CELLS[cellNum];
+pendingMove = cell.move || 0;
+pendingWin = cellNum >= 50;
+mNum.textContent = "第 " + cellNum + " 格";
+mPlayer.textContent = NAMES[player] + (pendingWin? " 到达终点！": " 走到");
+mPlayer.className = "m-player c" + (player + 1);
+mText.textContent = cell.t;
+if (pendingWin) mMove.textContent = "🎉 " + NAMES[player] + " 获胜！";
+else if (pendingMove > 0) mMove.textContent = "按格子规则，自动前进 " + pendingMove + " 步";
+else if (pendingMove < 0) mMove.textContent = "按格子规则，自动后退 " + Math.abs(pendingMove) + " 格";
+else mMove.textContent = "";
+mBtn.textContent = pendingWin? "太棒了": (pendingMove? "执行并继续": "完成，换下一位");
+overlay.classList.add("open");
+mBtn.onclick = function () {
+overlay.classList.remove("open");
+if (pendingWin) {
+gameOver = true; busy = false;
+rollBtn.disabled = true;
+setStatus("<b>" + NAMES[player] + "</b> 先到达第 50 格，赢啦！点「重新开始」再来一局。");
+render();
+return;
+}
+if (pendingMove) {
+var mv = pendingMove; pendingMove = 0;
+setStatus("<b>" + NAMES[player] + "</b> 按格子规则" + (mv > 0? "前进 " + mv + " 步": "后退 " + Math.abs(mv) + " 格") + "…");
+stepMove(player, mv, function () {
+turn = 1 - turn; busy = false; rollBtn.disabled = false;
+setStatus("现在轮到 <b>" + NAMES[turn] + "</b> 掷骰子。");
+render();
+});
+} else {
+turn = 1 - turn; busy = false; rollBtn.disabled = false;
+setStatus("现在轮到 <b>" + NAMES[turn] + "</b> 掷骰子。");
+render();
+}
+};
+}
+
+function roll() {
+if (busy || gameOver) return;
+busy = true;
+var player = turn;
+die.classList.add("rolling");
+rollBtn.disabled = true;
+setStatus("<b>" + NAMES[player] + "</b> 正在掷骰子…");
+var ticks = 0;
+var spin = setInterval(function () {
+showDie(1 + Math.floor(Math.random() * 6));
+ticks++;
+if (ticks >= 9) {
+clearInterval(spin);
+die.classList.remove("rolling");
+var value = 1 + Math.floor(Math.random() * 6);
+showDie(value);
+var from = pos[player];
+var target = from + value;
+if (target > 50) target = 50;
+setStatus("<b>" + NAMES[player] + "</b> 掷出了 <b>" + value + "</b> 点，前进 " + (target - from) + " 格…");
+stepMove(player, target - from, function () {
+render();
+openLanding(player, pos[player]);
+});
+}
+}, 80);
+}
+
+rollBtn.addEventListener("click", roll);
+die.addEventListener("click", roll);
+die.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); roll();}});
+resetBtn.addEventListener("click", function () {
+if (busy) return;
+pos = [1, 1]; turn = 0; gameOver = false; pendingMove = 0;
+rollBtn.disabled = false;
+showDie(6);
+setStatus("重新开始！两位玩家回到起点，<b>玩家一</b> 先掷骰子。");
+render();
+});
+
+var listBox = document.getElementById("cellList");
+for (var li = 1; li <= 50; li++) {
+(function (num) {
+var item = document.createElement("div");
+item.className = "litem";
+item.style.background = CELLS[num].bg;
+if (CELLS[num].fg) item.style.color = CELLS[num].fg;
+item.innerHTML = '<span class="n">' + num + '</span><span>' + CELLS[num].t + '</span>';
+item.addEventListener("click", function () { peekCell(num); });
+listBox.appendChild(item);
+})(li);
+}
+render();
+</script>
+</body>
+</html>
